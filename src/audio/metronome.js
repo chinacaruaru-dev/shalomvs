@@ -45,7 +45,15 @@ export class PrecisionMetronome {
   setEnabled(enabled) {
     this.enabled = enabled;
     if (this.gainNode && this.engine.ctx) {
-      this.gainNode.gain.setTargetAtTime(enabled ? this.volume : 0, this.engine.ctx.currentTime, 0.01);
+      const now = this.engine.ctx.currentTime;
+      const g = this.gainNode.gain;
+      const target = enabled ? this.volume : 0;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(g.value, now);
+      g.linearRampToValueAtTime(target, now + 0.005);
+      if (!enabled) {
+        g.setValueAtTime(0, now + 0.006);
+      }
     }
   }
 
@@ -70,7 +78,15 @@ export class PrecisionMetronome {
   setVolume(vol) {
     this.volume = vol;
     if (this.gainNode && this.engine.ctx) {
-      this.gainNode.gain.setTargetAtTime(this.enabled ? vol : 0, this.engine.ctx.currentTime, 0.015);
+      const now = this.engine.ctx.currentTime;
+      const g = this.gainNode.gain;
+      const target = this.enabled ? vol : 0;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(g.value, now);
+      g.linearRampToValueAtTime(target, now + 0.01);
+      if (!this.enabled) {
+        g.setValueAtTime(0, now + 0.011);
+      }
     }
   }
 

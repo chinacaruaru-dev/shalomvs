@@ -1,5 +1,5 @@
-// ShalomVS Offline-First Service Worker
-const CACHE_NAME = "shalomvs-offline-v1";
+// ShalomVS Offline-First Service Worker (v2)
+const CACHE_NAME = "shalomvs-offline-v2";
 
 const PRECACHE_ASSETS = [
   "./",
@@ -7,6 +7,8 @@ const PRECACHE_ASSETS = [
   "./styles.css",
   "./manifest.json",
   "./assets/icon.svg",
+  "./assets/icon-192.png",
+  "./assets/icon-512.png",
   "./src/app.js",
   "./src/audio/audioEngine.js",
   "./src/audio/metronome.js",
@@ -59,18 +61,26 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.origin !== self.location.origin) return;
+
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
       return fetch(event.request)
         .then((response) => {
-          if (response && response.status === 200 && response.type === "basic") {
+          if (response && response.status === 200) {
             const clone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
           }
           return response;
         })
-        .catch(() => caches.match("./index.html"));
+        .catch(() => {
+          if (event.request.mode === "navigate") {
+            return caches.match("./index.html");
+          }
+          return new Response("Offline", { status: 503 });
+        });
     })
   );
 });

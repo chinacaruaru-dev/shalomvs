@@ -141,7 +141,14 @@ export class MultitrackEngine {
   setMasterVolume(value) {
     this.masterVolume = value;
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(value, this.ctx.currentTime, 0.015);
+      const now = this.ctx.currentTime;
+      const g = this.masterGain.gain;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(g.value, now);
+      g.linearRampToValueAtTime(value, now + 0.01);
+      if (value === 0) {
+        g.setValueAtTime(0, now + 0.011);
+      }
     }
   }
 
@@ -312,11 +319,20 @@ export class MultitrackEngine {
   updateTrackGains() {
     const now = this.ctx ? this.ctx.currentTime : 0;
     for (const track of this.tracks) {
-      const target = this.isTrackAudible(track) ? track.volume : 0;
-      if (this.ctx) {
-        track.gainNode.gain.setTargetAtTime(target, now, 0.012);
+      const audible = this.isTrackAudible(track);
+      const target = audible ? track.volume : 0;
+      const g = track.gainNode.gain;
+      if (this.ctx && this.ctx.state === "running") {
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(g.value, now);
+        g.linearRampToValueAtTime(target, now + 0.008);
+        if (!audible) {
+          // Guarantee exact hard zero silence with zero exponential tail
+          g.setValueAtTime(0, now + 0.009);
+        }
       } else {
-        track.gainNode.gain.value = target;
+        g.cancelScheduledValues(0);
+        g.value = target;
       }
     }
   }
@@ -332,6 +348,7 @@ export class MultitrackEngine {
     this.playbackStartTime = startAt - offset;
     this.pauseOffset = offset;
     this.isPlaying = true;
+    this.updateTrackGains();
 
     for (const track of this.tracks) {
       if (offset < track.buffer.duration) {

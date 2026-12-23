@@ -12,6 +12,8 @@ const INCLUDE_FILES = [
   "manifest.json",
   "sw.js",
   "assets/icon.svg",
+  "assets/icon-192.png",
+  "assets/icon-512.png",
 ];
 
 const INCLUDE_DIRS = ["src", "assets/voice"];
