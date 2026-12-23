@@ -1,0 +1,10 @@
+{
+  "appId": "com.shalomvs.app",
+  "appName": "ShalomVS",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#0a0d12",
+    "allowMixedContent": true
+  }
+}

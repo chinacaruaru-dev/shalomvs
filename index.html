@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShalomVS — Multitrack &amp; Click para Bandas</title>
+  <meta name="theme-color" content="#0a0d12" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP BAR: Brand, Song Selector, Output Routing, Audio Device -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">ShalomVS</span>
+          <span class="brand-tag">LIVE MULTITRACK</span>
+        </div>
+      </div>
+
+      <div class="output-bar">
+        <div class="segmented" role="group" aria-label="Modo de Saída de Áudio">
+          <button class="seg-btn active" data-output-mode="stereo" title="Saída Estéreo normal respeitando o Pan de cada faixa">STEREO</button>
+          <button class="seg-btn" data-output-mode="mono" title="Soma todos os canais em Mono (L+R iguais)">MONO</button>
+          <button class="seg-btn" data-output-mode="split" title="Roteamento de Palco: Click e Guia no canal L (Esquerdo) e Instrumentos VS no canal R (Direito)">SPLIT L/R</button>
+        </div>
+
+        <div class="device-wrap" id="device-wrap" hidden>
+          <select id="output-device" class="select-control select-sm" title="Dispositivo de saída de áudio"></select>
+        </div>
+      </div>
+    </header>
+
+    <!-- SONG TABS BAR (Repertório do Show) -->
+    <nav class="song-tabs-bar" aria-label="Abas de músicas do repertório">
+      <div id="song-tabs-list" class="song-tabs-list" role="tablist"></div>
+      <button id="btn-new-song" class="song-tab-add" title="Adicionar nova música em uma nova aba">+ Nova Música</button>
+    </nav>
+
+    <!-- LIVE STAGE PADS (Controle Rápido para Operação Ao Vivo) -->
+    <section class="card pads-section" aria-label="Painel de Palco com Pads Rápidos">
+      <div class="pads-header">
+        <div class="pads-title-wrap">
+          <span class="card-title">PAINEL DE PALCO (PADS RÁPIDOS)</span>
+          <span id="song-key-badge" class="badge">Tom: C</span>
+          <span id="track-count-badge" class="badge">0 faixas</span>
+        </div>
+
+        <div class="pads-header-right">
+          <div class="compact-time-readout" aria-label="Tempo e compasso atual">
+            <span id="time-display" class="compact-time-primary">00:00.0</span>
+            <span id="duration-display" class="compact-time-muted">/ 00:00.0</span>
+            <span class="dot-sep">•</span>
+            <span id="bar-beat-display" class="compact-time-muted">Compasso 1.1</span>
+          </div>
+          <button id="btn-loop" class="icon-btn icon-btn-sm" title="Ativar/Desativar Loop (L)">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+          </button>
+          <button id="btn-toggle-pads" class="btn btn-ghost btn-xs" title="Mostrar ou recolher os pads">Recolher</button>
+        </div>
+      </div>
+
+      <div id="live-pads-grid" class="live-pads-grid">
+        <!-- Linha 1: Controles de Execução -->
+        <button class="live-pad pad-play" id="pad-play" data-pad-action="play">
+          <span class="pad-kbd">Espaço</span>
+          <span class="pad-title">PLAY / PAUSE</span>
+          <span class="pad-sub" id="pad-play-sub">Parado</span>
+        </button>
+
+        <button class="live-pad pad-stop" id="pad-stop" data-pad-action="stop">
+          <span class="pad-kbd">Esc</span>
+          <span class="pad-title">STOP</span>
+          <span class="pad-sub">Voltar ao início</span>
+        </button>
+
+        <button class="live-pad pad-tap" id="pad-tap" data-pad-action="tap">
+          <span class="pad-kbd">T</span>
+          <span class="pad-title">TAP TEMPO</span>
+          <span class="pad-sub" id="pad-tap-sub">120 BPM</span>
+        </button>
+
+        <button class="live-pad pad-click-run" id="pad-click-run" data-pad-action="click-run">
+          <span class="pad-kbd">K</span>
+          <span class="pad-title">INICIAR CLICK</span>
+          <span class="pad-sub" id="pad-click-run-sub">Parado</span>
+        </button>
+
+        <button class="live-pad pad-click-mute active" id="pad-click-mute" data-pad-action="click-mute">
+          <span class="pad-kbd">C</span>
+          <span class="pad-title">CLICK ATIVO</span>
+          <span class="pad-sub" id="pad-click-mute-sub">Som ligado</span>
+        </button>
+
+        <!-- Linha 2: Comandos de Voz Guia -->
+        <button class="live-pad pad-voice" id="pad-voice-intro" data-cue-phrase="intro">
+          <span class="pad-kbd">1</span>
+          <span class="pad-title">INTRO</span>
+          <span class="pad-sub">Voz: Início</span>
+        </button>
+
+        <button class="live-pad pad-voice" id="pad-voice-verso" data-cue-phrase="verso">
+          <span class="pad-kbd">2</span>
+          <span class="pad-title">VERSO</span>
+          <span class="pad-sub">Voz Guia</span>
+        </button>
+
+        <button class="live-pad pad-voice" id="pad-voice-ponte" data-cue-phrase="ponte">
+          <span class="pad-kbd">3</span>
+          <span class="pad-title">PONTE</span>
+          <span class="pad-sub">Voz Guia</span>
+        </button>
+
+        <button class="live-pad pad-voice" id="pad-voice-solo" data-cue-phrase="solo">
+          <span class="pad-kbd">4</span>
+          <span class="pad-title">SOLO</span>
+          <span class="pad-sub">Voz Guia</span>
+        </button>
+
+        <button class="live-pad pad-voice" id="pad-voice-final" data-cue-phrase="final">
+          <span class="pad-kbd">5</span>
+          <span class="pad-title">FINAL</span>
+          <span class="pad-sub">Voz Guia</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- METRONOME & TAP TEMPO PANEL -->
+    <section class="card metronome-card">
+      <div class="card-header">
+        <div class="title-with-toggle">
+          <span class="card-title">CLICK / METRÔNOMO</span>
+          <button id="btn-click-toggle" class="pill-toggle active" title="Ligar/Desligar Click (C)">ATIVO</button>
+        </div>
+        <button id="btn-click-solo-run" class="btn btn-ghost btn-xs" title="Tocar apenas o metrônomo para ensaio ou contagem">Tocar só Click</button>
+      </div>
+
+      <div class="metronome-body">
+        <div class="bpm-section">
+          <div class="bpm-controls">
+            <button id="btn-bpm-dec" class="step-btn" title="Diminuir 1 BPM">−</button>
+            <div class="bpm-value-wrap">
+              <input id="bpm-input" type="number" min="40" max="240" value="120" class="bpm-input" aria-label="BPM" />
+              <span class="bpm-unit">BPM</span>
+            </div>
+            <button id="btn-bpm-inc" class="step-btn" title="Aumentar 1 BPM">+</button>
+          </div>
+
+          <button id="btn-tap-tempo" class="tap-btn" title="Pressione no ritmo da música (Atalho: T)">
+            <span class="tap-label">TAP TEMPO</span>
+            <span class="tap-hint" id="tap-hint">Tecla T</span>
+          </button>
+        </div>
+
+        <div class="beat-leds" id="beat-leds" aria-label="Indicador de tempos do compasso"></div>
+
+        <div class="metronome-params">
+          <div class="param-group">
+            <label for="time-signature">Compasso</label>
+            <select id="time-signature" class="select-control select-sm">
+              <option value="4/4" selected>4/4</option>
+              <option value="3/4">3/4</option>
+              <option value="6/8">6/8</option>
+              <option value="2/4">2/4</option>
+              <option value="5/4">5/4</option>
+              <option value="7/8">7/8</option>
+            </select>
+          </div>
+
+          <div class="param-group">
+            <label for="click-subdivision">Subdivisão</label>
+            <select id="click-subdivision" class="select-control select-sm">
+              <option value="1" selected>Semínima (1x)</option>
+              <option value="2">Colcheia (2x)</option>
+              <option value="3">Tercina (3x)</option>
+              <option value="4">Semicolcheia (4x)</option>
+            </select>
+          </div>
+
+          <div class="param-group">
+            <label for="click-sound">Timbre</label>
+            <select id="click-sound" class="select-control select-sm">
+              <option value="digital" selected>Digital</option>
+              <option value="woodblock">Woodblock</option>
+              <option value="stick">Baqueta</option>
+              <option value="soft">Suave</option>
+            </select>
+          </div>
+
+          <div class="param-group">
+            <label>Pan Click</label>
+            <div class="pan-quick" id="click-pan-group">
+              <button class="pan-btn" data-click-pan="-1" title="Enviar Click para L (Esquerdo)">L</button>
+              <button class="pan-btn active" data-click-pan="0" title="Click no Centro">C</button>
+              <button class="pan-btn" data-click-pan="1" title="Enviar Click para R (Direito)">R</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="metronome-bottom-row">
+          <div class="click-vol-row">
+            <label for="click-volume" class="label-xs">Volume do Click</label>
+            <input id="click-volume" type="range" min="0" max="1.25" step="0.01" value="0.85" class="slider" />
+            <span id="click-vol-label" class="mono-xs">85%</span>
+          </div>
+
+          <div class="countin-row">
+            <div class="countin-label-wrap">
+              <span class="label-xs" title="Toca apenas no início da música (00:00) ou ao iniciar o click">Contagem Inicial (Voz)</span>
+              <span id="countin-badge" class="countin-badge" hidden>CONTAGEM</span>
+            </div>
+            <div class="countin-controls">
+              <select id="countin-bars" class="select-control select-sm" title="Contagem inicial com voz humana — apenas no início da música ou do click">
+                <option value="0">Desligada</option>
+                <option value="1" selected>1 Compasso (1-2-3-4)</option>
+                <option value="2">2 Compassos (1-2 / 1-2-3-4)</option>
+              </select>
+              <select id="countin-phrase" class="select-control select-sm" title="Frase falada antes da contagem inicial">
+                <option value="none" selected>Sem frase</option>
+                <option value="intro">Intro</option>
+                <option value="verso">Verso</option>
+                <option value="ponte">Ponte</option>
+                <option value="solo">Solo</option>
+                <option value="final">Final</option>
+              </select>
+              <select id="countin-lang" class="select-control select-sm" title="Idioma da voz de contagem">
+                <option value="pt" selected>PT-BR</option>
+                <option value="en">EN-US</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MIXER / MULTITRACK WORKSPACE -->
+    <main class="mixer-section card">
+      <div class="mixer-toolbar">
+        <div class="mixer-toolbar-left">
+          <h2 class="card-title">FAIXAS DO VS (MULTITRACK)</h2>
+          <span id="routing-status-pill" class="status-pill">Saída: Estéreo</span>
+          <div class="markers-row" id="markers-row"></div>
+        </div>
+
+        <div class="mixer-toolbar-actions">
+          <div class="master-mini master-inline">
+            <div class="master-mini-top">
+              <span class="label-xs">MASTER</span>
+              <span id="master-vol-label" class="mono-xs">100%</span>
+            </div>
+            <input id="master-volume" type="range" min="0" max="1.25" step="0.01" value="1" class="slider" />
+            <div class="vu-bar-wrap">
+              <div class="vu-bar"><div id="master-vu-l" class="vu-fill"></div></div>
+              <div class="vu-bar"><div id="master-vu-r" class="vu-fill"></div></div>
+            </div>
+          </div>
+          <label class="btn btn-primary btn-sm file-btn">
+            <input id="file-input" type="file" accept="audio/*" multiple hidden />
+            + Importar Faixas (WAV / MP3)
+          </label>
+          <button id="btn-unmute-all" class="btn btn-ghost btn-sm" title="Remover todos os Mutes e Solos">Resetar M/S</button>
+          <button id="btn-clear-tracks" class="btn btn-danger-ghost btn-sm" title="Remover todas as faixas desta música">Limpar Faixas</button>
+        </div>
+      </div>
+
+      <!-- Dropzone / Track List -->
+      <div id="tracks-container" class="tracks-container">
+        <div id="empty-state" class="empty-state">
+          <div class="empty-icon">
+            <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+          <h3>Arraste suas faixas de VS aqui</h3>
+          <p>Importe arquivos separados por instrumento (Bateria, Baixo, Teclado, Guitarra, Pads, Guia) em WAV, MP3, OGG ou FLAC.</p>
+          <div class="empty-actions">
+            <label class="btn btn-primary">
+              <input id="file-input-empty" type="file" accept="audio/*" multiple hidden />
+              Selecionar Arquivos de Áudio
+            </label>
+          </div>
+        </div>
+
+        <div id="track-list" class="track-list" hidden></div>
+      </div>
+    </main>
+
+    <!-- FOOTER: Shortcuts & Status -->
+    <footer class="footer-bar">
+      <div class="shortcuts">
+        <span><kbd>Espaço</kbd> Play</span>
+        <span><kbd>Esc</kbd> Stop</span>
+        <span><kbd>T</kbd> Tap</span>
+        <span><kbd>K</kbd> Iniciar/Parar Click</span>
+        <span><kbd>C</kbd> Click Mudo</span>
+        <span><kbd>1</kbd>–<kbd>5</kbd> Voz Guia</span>
+        <span><kbd>L</kbd> Loop</span>
+      </div>
+      <div id="status-message" class="status-message">Pronto para tocar</div>
+    </footer>
+  </div>
+
+  <!-- MODAL: Nova Música -->
+  <dialog id="new-song-dialog" class="modal">
+    <form method="dialog" id="new-song-form" class="modal-content">
+      <h3>Nova Música no Repertório</h3>
+      <div class="form-field">
+        <label for="new-song-name">Nome da Música</label>
+        <input id="new-song-name" type="text" placeholder="Ex: Quão Grande é o Meu Deus" required />
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="new-song-bpm">BPM</label>
+          <input id="new-song-bpm" type="number" min="40" max="240" value="120" required />
+        </div>
+        <div class="form-field">
+          <label for="new-song-key">Tom</label>
+          <input id="new-song-key" type="text" value="C" maxlength="6" />
+        </div>
+        <div class="form-field">
+          <label for="new-song-ts">Compasso</label>
+          <select id="new-song-ts">
+            <option value="4/4" selected>4/4</option>
+            <option value="3/4">3/4</option>
+            <option value="6/8">6/8</option>
+            <option value="2/4">2/4</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-song" class="btn btn-ghost">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Criar Música</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

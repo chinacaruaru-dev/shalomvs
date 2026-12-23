@@ -1,0 +1,10 @@
+{
+  "name": "shalomvs",
+  "version": "1.0.0",
+  "description": "ShalomVS — Player local de VS (Multitrack) e Metrônomo com Tap Tempo para bandas",
+  "scripts": {
+    "dev": "bun server.ts",
+    "start": "bun server.ts",
+    "build:win": "bun scripts/buildWindowsExe.ts"
+  }
+}

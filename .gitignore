@@ -1,0 +1,9 @@
+node_modules/
+dist/
+www/
+android/
+scripts/.standaloneEntry.ts
+exemplos/
+*.log
+.DS_Store
+Thumbs.db
